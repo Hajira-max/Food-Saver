@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FoodSaver</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f9f9f9;
+    }
+    header {
+      background: #4CAF50;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    nav {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    nav button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    nav button:hover { background: #45a049; }
+    section {
+      display: none;
+      max-width: 800px;
+      margin: 20px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 8px #ccc;
+    }
+    .active { display: block; }
+    form input {
+      display: block;
+      margin: 10px 0;
+      padding: 8px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .post {
+      background: #f2f2f2;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+    }
+    .post button {
+      margin-top: 10px;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .enquire-btn { background: #2196F3; color: white; margin-right: 10px; }
+    .delete-btn { background: #f44336; color: white; }
+    .logout-btn {
+      background: #ff9800;
+      color: white;
+      float: right;
+      margin-top: -10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🍽️ FoodSaver</h1>
+  <p>Connecting surplus food with those in need</p>
+  <nav>
+    <button onclick="showSection('home')">Home</button>
+    <button onclick="showSection('donorLogin')">Donor Login</button>
+    <button onclick="showSection('recipientLogin')">Recipient Login</button>
+  </nav>
+</header>
+
+<!-- Home -->
+<section id="home" class="active">
+  <h2>Mission</h2>
+  <p>Reduce food waste by connecting restaurants and individuals with communities in need.</p>
+  <h2>Vision</h2>
+  <p>A world with zero food waste and zero hunger.</p>
+</section>
+
+<!-- Donor Login -->
+<section id="donorLogin">
+  <h2>Donor Login</h2>
+  <form id="donorLoginForm">
+    <input type="text" id="donorUsername" placeholder="Username" required>
+    <input type="password" id="donorPassword" placeholder="Password" required>
+    <button type="submit">Login / Register</button>
+  </form>
+</section>
+
+<!-- Recipient Login -->
+<section id="recipientLogin">
+  <h2>Recipient Login</h2>
+  <form id="recipientLoginForm">
+    <input type="text" id="recipientUsername" placeholder="Username" required>
+    <input type="password" id="recipientPassword" placeholder="Password" required>
+    <button type="submit">Login / Register</button>
+  </form>
+</section>
+
+<!-- Donor Dashboard -->
+<section id="donorDashboard">
+  <button class="logout-btn" onclick="logout()">Logout</button>
+  <h2>Donor Dashboard</h2>
+  <form id="donorForm">
+    <input type="text" id="foodType" placeholder="Type of Food" required>
+    <input type="text" id="quantity" placeholder="Quantity" required>
+    <input type="text" id="location" placeholder="Pickup Location" required>
+    <input type="text" id="contact" placeholder="Contact Number" required>
+    <button type="submit">Post Food</button>
+  </form>
+  <h3>Your Posts</h3>
+  <div id="donorPostsList"></div>
+</section>
+
+<!-- Recipient Dashboard -->
+<section id="recipientDashboard">
+  <button class="logout-btn" onclick="logout()">Logout</button>
+  <h2>Recipient Dashboard</h2>
+  <div id="postsList"></div>
+</section>
+
+<script>
+  let posts = JSON.parse(localStorage.getItem('posts')) || [];
+  let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+  function showSection(id) {
+    document.querySelectorAll('section').forEach(sec => sec.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // -------- Donor Login/Register --------
+  document.getElementById('donorLoginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const username = donorUsername.value.trim();
+    const password = donorPassword.value.trim();
+    const donors = JSON.parse(localStorage.getItem('donors')) || {};
+    if (!donors[username]) {
+      donors[username] = password;
+      localStorage.setItem('donors', JSON.stringify(donors));
+      alert('✅ Donor registered!');
+    } else if (donors[username] !== password) {
+      return alert('❌ Incorrect password');
+    }
+    currentUser = { role: 'donor', username };
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    showDonorDashboard();
+  });
+
+  // -------- Recipient Login/Register --------
+  document.getElementById('recipientLoginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const username = recipientUsername.value.trim();
+    const password = recipientPassword.value.trim();
+    const recipients = JSON.parse(localStorage.getItem('recipients')) || {};
+    if (!recipients[username]) {
+      recipients[username] = password;
+      localStorage.setItem('recipients', JSON.stringify(recipients));
+      alert('✅ Recipient registered!');
+    } else if (recipients[username] !== password) {
+      return alert('❌ Incorrect password');
+    }
+    currentUser = { role: 'recipient', username };
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    showRecipientDashboard();
+  });
+
+  // -------- Donor Dashboard --------
+  document.getElementById('donorForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const newPost = {
+      id: Date.now(),
+      donor: currentUser.username,
+      foodType: foodType.value,
+      quantity: quantity.value,
+      location: location.value,
+      contact: contact.value
+    };
+    posts.push(newPost);
+    localStorage.setItem('posts', JSON.stringify(posts));
+    donorForm.reset();
+    renderDonorPosts();
+    alert('✅ Food posted!');
+  });
+
+  function renderDonorPosts() {
+    const donorPostsDiv = document.getElementById('donorPostsList');
+    const donorPosts = posts.filter(p => p.donor === currentUser.username);
+    donorPostsDiv.innerHTML = '';
+    if (donorPosts.length === 0) {
+      donorPostsDiv.innerHTML = '<p>No posts yet.</p>';
+      return;
+    }
+    donorPosts.forEach(post => {
+      const div = document.createElement('div');
+      div.className = 'post';
+      div.innerHTML = `
+        <strong>${post.foodType}</strong><br>
+        Quantity: ${post.quantity}<br>
+        Location: ${post.location}<br>
+        Contact: ${post.contact}<br>
+        <button class="delete-btn" onclick="deletePost(${post.id})">Delete</button>
+      `;
+      donorPostsDiv.appendChild(div);
+    });
+  }
+
+  // -------- Recipient Dashboard --------
+  function renderRecipientPosts() {
+    const postsListDiv = document.getElementById('postsList');
+    postsListDiv.innerHTML = '';
+    if (posts.length === 0) {
+      postsListDiv.innerHTML = '<p>No food available right now.</p>';
+      return;
+    }
+    posts.forEach(post => {
+      const div = document.createElement('div');
+      div.className = 'post';
+      div.innerHTML = `
+        <strong>${post.foodType}</strong><br>
+        Quantity: ${post.quantity}<br>
+        Location: ${post.location}<br>
+        Donor: ${post.donor}<br>
+        Contact: ${post.contact}<br>
+        <button class="enquire-btn" onclick="enquire('${post.contact}')">Enquire</button>
+      `;
+      postsListDiv.appendChild(div);
+    });
+  }
+
+  function enquire(contact) {
+    alert(`📞 Please contact the donor at ${contact} to claim the food.`);
+  }
+
+  // -------- Delete Post (only donor can delete their own) --------
+  function deletePost(id) {
+    posts = posts.filter(p => !(p.id === id && p.donor === currentUser.username));
+    localStorage.setItem('posts', JSON.stringify(posts));
+    renderDonorPosts();
+    renderRecipientPosts();
+  }
+
+  // -------- Logout --------
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem('currentUser');
+    showSection('home');
+  }
+
+  // -------- Auto login check --------
+  window.onload = () => {
+    if (currentUser) {
+      if (currentUser.role === 'donor') showDonorDashboard();
+      else if (currentUser.role === 'recipient') showRecipientDashboard();
+    }
+  }
+
+  function showDonorDashboard() {
+    showSection('donorDashboard');
+    renderDonorPosts();
+  }
+
+  function showRecipientDashboard() {
+    showSection('recipientDashboard');
+    renderRecipientPosts();
+  }
+</script>
+
+</body>
+</html>
